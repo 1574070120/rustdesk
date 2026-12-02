@@ -197,6 +197,17 @@ A refactor added to cover a corner case rarely converges. Each new counter, time
 * A test behind a feature that no CI build enables needs a `cargo test` line that names it in a CI workflow, such as the Linux one in `.github/workflows/ci.yml`.
 * Web core tests are `flutter/web/js/src/*.test.ts`, run by jest in that repository's own CI.
 
+## Verify locally
+
+* `tools/harness/verify.sh` checks the diff against `origin/master`: lang-file and import rules,
+  `cargo check` (or `--full`: `cargo test`) for touched crates, `flutter analyze` / `flutter test`
+  for touched Dart, and prints the regression surface. Run it before calling a change done.
+* `python3 tools/harness/check_lang.py` validates `src/lang/*.rs` against `template.rs`.
+* Rust needs `git submodule update --init --recursive`; Dart tests need the CI-generated
+  `flutter/lib/generated_bridge.dart`. When a tool is missing, say which checks did not run.
+* Claude Code: `.claude/settings.json` wires these into hooks; `.claude/skills/` holds the
+  verify, i18n, FFI and PR-preparation workflows.
+
 ## Reviewing a PR
 
 * Review only what the diff introduces. Verify ownership with `gh pr diff` before reporting a finding — if the offending lines are untouched context, it is a pre-existing problem, not this PR's.

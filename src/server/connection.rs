@@ -5466,6 +5466,8 @@ impl Connection {
         // But it's not necessary now and we have to consider two audio services(client, server).
         crate::audio_service::set_voice_call_input_device(None, true);
         log::info!("#{} Connection closed: {}", self.inner.id(), reason);
+        #[cfg(any(windows, target_os = "macos"))]
+        privacy_mode::lock_before_off::lock_before_turn_off(self.inner.id()).await;
         if lock
             && self.lock_after_session_end
             && self.keyboard

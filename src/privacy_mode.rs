@@ -26,6 +26,9 @@ pub mod win_topmost_window;
 #[cfg(target_os = "macos")]
 pub mod macos;
 
+#[cfg(any(windows, target_os = "macos", test))]
+pub mod lock_before_off;
+
 #[cfg(windows)]
 mod win_virtual_display;
 #[cfg(windows)]

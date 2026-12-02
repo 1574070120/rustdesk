@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiteDesk 设计稿</title>
+<style>
+:root{
+  --primary:#2F6BFF;--primary-weak:#EAF0FF;--ok:#1FB26B;--warn:#F5A524;--danger:#F04438;
+  --bg:#F6F7F9;--card:#FFFFFF;--line:#E6E8EC;--text:#1D2129;--sub:#6B7280;--mute:#9AA1AC;
+  --side:#F1F2F5;--hover:#ECEEF2;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+  --canvas:#E9EBEF;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --primary-weak:#1C2A4D;--bg:#111317;--card:#1A1D23;--line:#2A2E36;--text:#E6E8EC;--sub:#9AA1AC;--mute:#6B7280;
+  --side:#15171C;--hover:#22262E;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.3);--canvas:#0B0C0F;}}
+:root[data-theme="dark"]{
+  --primary-weak:#1C2A4D;--bg:#111317;--card:#1A1D23;--line:#2A2E36;--text:#E6E8EC;--sub:#9AA1AC;--mute:#6B7280;
+  --side:#15171C;--hover:#22262E;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.3);--canvas:#0B0C0F;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.topbar{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--canvas);border-bottom:1px solid var(--line)}
+.topbar b{margin-right:8px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:999px;cursor:pointer;font:inherit}
+.tab.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.spacer{flex:1}
+.stage{padding:24px 16px 48px;display:flex;justify-content:center}
+.window{width:1080px;max-width:100%;height:680px;background:var(--bg);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.18);overflow:hidden;display:flex;border:1px solid var(--line)}
+.screen{display:none}.screen.on{display:block}
+.note{max-width:1080px;margin:0 auto 0;padding:0 16px;color:var(--sub);font-size:13px}
+/* sidebar */
+.side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px}
+.lights{display:flex;gap:8px;padding:2px 6px 18px}.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:0 8px 16px}
+.logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2F6BFF,#00C2FF);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--text);cursor:pointer}
+.nav:hover{background:var(--hover)}.nav.on{background:var(--card);box-shadow:var(--shadow);font-weight:600}
+.nav svg{width:18px;height:18px;flex:none;color:var(--sub)}.nav.on svg{color:var(--primary)}
+.side .bottom{margin-top:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.head{height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);flex:none}
+.head h1{font-size:16px;margin:0;font-weight:600}
+.content{flex:1;overflow:auto;padding:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.muted{color:var(--sub)}.small{font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn svg{width:16px;height:16px}
+.icon-btn{width:32px;height:32px;padding:0;border-radius:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;background:var(--hover);color:var(--sub)}
+.pill.ok{background:rgba(31,178,107,.12);color:var(--ok)}.pill.ok::before,.pill.off::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+/* home */
+.code{font-size:36px;font-weight:600;letter-spacing:2px}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.input{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 14px;font:inherit;color:var(--text);width:100%;outline:none}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-weak)}
+.row{display:flex;gap:8px;align-items:center}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.recent{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer}.recent:hover{background:var(--hover)}
+.dev-ico{width:34px;height:34px;border-radius:9px;background:var(--hover);display:grid;place-items:center;flex:none}
+.dev-ico svg{width:18px;height:18px;color:var(--sub)}
+/* devices */
+.devlist{width:260px;flex:none;border-right:1px solid var(--line);overflow:auto;padding:12px}
+.seg{font-size:12px;color:var(--mute);padding:12px 8px 6px}
+.dev{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer}
+.dev:hover{background:var(--hover)}.dev.on{background:var(--primary-weak)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);margin-left:auto}.dot.off{background:var(--mute)}
+.preview{height:300px;border-radius:12px 12px 0 0;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#dfe8f0 0%,#cfdbe6 16%,#9bb08a 30%,#6f8f55 55%,#4f6c3c 80%,#3e5631 100%)}
+.preview::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(60% 18% at 50% 8%,rgba(255,255,255,.95),transparent 70%),
+  radial-gradient(40% 30% at 25% 60%,rgba(40,60,30,.35),transparent 70%),
+  radial-gradient(45% 35% at 75% 70%,rgba(30,45,25,.4),transparent 70%)}
+.preview .dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:44%;height:22px;border-radius:7px;background:rgba(255,255,255,.35);backdrop-filter:blur(6px)}
+.actions{display:flex;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--card)}
+.act{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;cursor:pointer;color:var(--text);border-right:1px solid var(--line)}
+.act{white-space:nowrap;min-width:0}
+.head h1,.head .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pill{white-space:nowrap;flex:none}
+.act:last-child{border-right:0;flex:0 0 56px}.act:hover{background:var(--hover)}
+.act svg{width:18px;height:18px;color:var(--sub)}
+.act.main-act{color:var(--primary);font-weight:600}.act.main-act svg{color:var(--primary)}
+/* session */
+.session{flex:1;position:relative;background:#000;overflow:hidden}
+.session .preview{height:100%;border-radius:0}
+.tbwrap{position:absolute;top:10px;left:50%;transform:translateX(-50%)}
+.toolbar{position:relative;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;
+  background:rgba(22,24,29,.82);backdrop-filter:blur(12px);color:#E6E8EC;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.tb{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap}
+.tb:hover,.tb.on{background:rgba(255,255,255,.12)}.tb svg{width:16px;height:16px}
+.tb.danger{color:#ff8a80}.sep{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 4px}
+.stat{font-size:12px;color:#9AA1AC;padding:0 8px;display:flex;gap:10px;white-space:nowrap}
+.stat b{color:#7CE3A8;font-weight:500}
+.panel,.more{display:none}.panel.open,.more.open{display:block}
+.panel{position:absolute;top:48px;left:90px;width:340px;background:rgba(22,24,29,.94);backdrop-filter:blur(12px);color:#E6E8EC;border-radius:12px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.panel h4{margin:0 0 10px;font-size:13px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:5px 10px;border-radius:7px;background:rgba(255,255,255,.08);font-size:12px;cursor:pointer}
+.chip.on{background:var(--primary);color:#fff}
+.slider{height:4px;border-radius:2px;background:rgba(255,255,255,.15);position:relative;margin:10px 0 4px}
+.slider i{position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--primary);border-radius:2px}
+.slider i::after{content:"";position:absolute;right:-7px;top:-5px;width:14px;height:14px;border-radius:50%;background:#fff}
+.switch{width:32px;height:18px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;flex:none}
+.switch.on{background:var(--primary)}.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s}
+.switch.on::after{left:16px}
+.light .switch{background:var(--line)}.light .switch.on{background:var(--primary)}
+.prow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px}
+.more{position:absolute;top:48px;left:250px;width:220px;background:rgba(22,24,29,.94);border-radius:12px;padding:6px;color:#E6E8EC}
+.mi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px;cursor:pointer}.mi:hover{background:rgba(255,255,255,.1)}
+.mi svg{width:16px;height:16px;color:#9AA1AC}
+.mi .k{margin-left:auto;color:#6B7280;font-size:11px}
+/* request */
+.request{position:absolute;right:20px;bottom:20px;width:340px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.18);padding:18px}
+.perm{display:flex;align-items:center;justify-content:space-between;padding:7px 0;font-size:13px}
+/* files */
+.fpanes{display:grid;grid-template-columns:1fr 1fr;gap:12px;height:calc(100% - 150px)}
+.fpane{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+.fhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.frow{display:grid;grid-template-columns:1fr 80px 90px;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line)}
+.frow:hover{background:var(--hover)}.frow.sel{background:var(--primary-weak)}
+.queue{margin-top:12px}
+.bar{height:6px;border-radius:3px;background:var(--hover);overflow:hidden}.bar i{display:block;height:100%;background:var(--primary)}
+/* settings */
+.set-nav{width:180px;flex:none;border-right:1px solid var(--line);padding:12px}
+.set-item{padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--sub)}.set-item.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+.radio{display:flex;gap:8px;flex-wrap:wrap}
+.radio label{border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--card)}
+.radio label.on{border-color:var(--primary);color:var(--primary);background:var(--primary-weak)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--sub);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line)}
+.lat{color:var(--ok)}.lat.mid{color:var(--warn)}
+.light .chip,#pvstate .chip{background:var(--hover);color:var(--text)}
+.light .chip.on,#pvstate .chip.on{background:var(--primary);color:#fff}
+/* privacy screen */
+.pv-wrap{width:1080px;max-width:100%;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pv-col h3{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--text);display:flex;gap:8px;align-items:center}
+.pv-col h3 span{font-weight:400;color:var(--sub);font-size:12px}
+.pv-home{height:330px;border-radius:12px;overflow:hidden;position:relative;border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.15)}
+.pv-home .preview{height:100%;border-radius:0}
+.pv-home .toolbar{position:absolute;top:8px;left:50%;transform:translateX(-50%)}
+.shield{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;font-size:12px;white-space:nowrap;background:rgba(31,178,107,.18);color:#7CE3A8;cursor:pointer}
+.shield svg{width:15px;height:15px}
+.shield.bad{background:rgba(240,68,56,.22);color:#ff8a80}
+.pv-pop{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:300px;background:rgba(22,24,29,.95);color:#E6E8EC;border-radius:12px;padding:12px 14px;font-size:12.5px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.pv-pop .ln{display:flex;justify-content:space-between;padding:5px 0}
+.pv-pop .ok{color:#7CE3A8}.pv-pop .bad{color:#ff8a80}
+.pv-alert{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(240,68,56,.15);color:#ffb4ab}
+.pv-pop.badstate .pv-alert{display:block}
+.monitor{height:300px;border-radius:14px;background:#2b2e35;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);position:relative}
+.monitor::after{content:"";position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);width:120px;height:26px;background:linear-gradient(#3a3d45,#2b2e35);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.panel-screen{height:100%;border-radius:6px;background:#000;display:grid;place-items:center;color:#8b93a1;text-align:center;overflow:hidden}
+.panel-screen .lg{width:44px;height:44px;border-radius:12px;background:#1b1e24;display:grid;place-items:center;margin:0 auto 12px;color:#9AA1AC;font-weight:700}
+.panel-screen.black>div{display:none}
+.panel-screen.off{background:#050505}.panel-screen.off>div{display:none}
+.panel-screen.leak{background:linear-gradient(180deg,#dfe8f0,#6f8f55)}.panel-screen.leak>div{display:none}
+.kbd-note{display:flex;gap:16px;justify-content:center;margin-top:38px;font-size:12px;color:var(--sub)}
+.kbd-note span{display:flex;gap:6px;align-items:center}.kbd-note svg{width:14px;height:14px}
+.pv-set{margin-top:20px}
+@media (max-width:1100px){.pv-wrap{grid-template-columns:1fr}}
+/* screen-control protection */
+.desk{flex:1;position:relative;overflow:hidden;background:linear-gradient(160deg,#3b5b8c,#1f3456 60%,#162640)}
+.desk .redframe{position:absolute;inset:0;border:3px solid #F04438;pointer-events:none;z-index:5}
+.guard{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:12px;
+  background:rgba(22,24,29,.9);color:#E6E8EC;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13px;white-space:nowrap}
+.guard .rec{width:8px;height:8px;border-radius:50%;background:#F04438;box-shadow:0 0 0 4px rgba(240,68,56,.25)}
+.guard .ops{display:flex;gap:6px;color:#9AA1AC}.guard .ops svg{width:15px;height:15px}
+.gbtn{height:30px;padding:0 12px;border-radius:8px;border:0;font:inherit;cursor:pointer;background:rgba(255,255,255,.1);color:#E6E8EC}
+.gbtn.stop{background:#F04438;color:#fff}
+.appwin{position:absolute;background:#fff;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.35);overflow:hidden;color:#1D2129}
+.appwin .bar{height:28px;background:#F1F2F5;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;color:#6B7280}
+.appwin .bar i{width:10px;height:10px;border-radius:50%;display:block}
+.masked{position:absolute;inset:28px 0 0 0;background:repeating-conic-gradient(#8a93a3 0 25%,#a7afbd 0 50%) 0 0/18px 18px;display:grid;place-items:center}
+.masked span{background:rgba(22,24,29,.85);color:#fff;padding:6px 12px;border-radius:999px;font-size:12px}
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(22,24,29,.92);color:#E6E8EC;padding:10px 16px;border-radius:10px;font-size:13px;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.toast b{color:#F5A524;font-weight:500}
+.callout{position:absolute;z-index:7;background:#F5A524;color:#1D2129;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px}
+.scam{border:1px solid rgba(240,68,56,.35);background:rgba(240,68,56,.06);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12.5px;color:var(--text)}
+.scam b{color:var(--danger)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.req-variant{display:none}.req-variant.on{display:block}
+.secgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.srow>:last-child{flex:none;white-space:nowrap}.srow .chips{flex-wrap:nowrap}
+.srow .t{font-size:13.5px}.srow .d{font-size:12px;color:var(--sub)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;background:var(--hover);color:var(--sub);margin-left:6px}
+@media (max-width:1100px){.secgrid{grid-template-columns:1fr}.act:not(:last-child) svg{display:none}.devlist{width:220px}}
+@media (max-width:760px){
+  .side{display:none}.grid2{grid-template-columns:1fr}.devlist,.set-nav{display:none}.fpanes{grid-template-columns:1fr}
+  .window{height:auto;min-height:620px}.panel,.more{display:none}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <b>LiteDesk 设计稿</b>
+  <button class="tab on" data-s="home">① 主页 · 远程码</button>
+  <button class="tab" data-s="devices">② 我的设备</button>
+  <button class="tab" data-s="session">③ 远控会话</button>
+  <button class="tab" data-s="request">④ 连接请求</button>
+  <button class="tab" data-s="files">⑤ 文件传输</button>
+  <button class="tab" data-s="network">⑥ 设置 · 网络</button>
+  <button class="tab" data-s="guard">⑦ 本地控制</button>
+  <button class="tab" data-s="security">⑧ 设置 · 安全</button>
+  <button class="tab" data-s="privacy">⑨ 防窥（被控保护）</button>
+  <span class="spacer"></span>
+  <button class="tab" id="theme">切换深色</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-dev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11a4 4 0 1 0-8 0"/><circle cx="12" cy="7" r="0.01"/><path d="M4 20c1.5-3 4.5-5 8-5s6.5 2 8 5"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7 17 2.5-7.5L21 10z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13h6M13 11l2 2-2 2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></symbol>
+    <symbol id="i-port" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="6" height="12" rx="2"/><rect x="15" y="6" width="6" height="12" rx="2"/><path d="M9 12h6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="9" rx="1.5"/><rect x="9" y="11" width="13" height="9" rx="1.5"/></symbol>
+    <symbol id="i-hd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9v6M11 9v6M7 12h4M14 9h2a3 3 0 0 1 0 6h-2z"/></symbol>
+    <symbol id="i-kb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a5 5 0 0 1 4.6 7l-.6 1.4A2.5 2.5 0 0 1 16.6 17L15 15H9l-1.6 2a2.5 2.5 0 0 1-4.4-.6L2.4 15A5 5 0 0 1 7 8z"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10 4.5v7H3zM11 4.3 21 3v8.5H11zM3 12.5h7v7L3 18.5zM11 12.5h10V21l-10-1.3z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  </defs>
+</svg>
+
+<template id="sidebar">
+  <aside class="side">
+    <div class="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+    <div class="brand"><span class="logo">L</span>LiteDesk</div>
+    <div class="nav" data-n="home"><svg><use href="#i-home"/></svg>远程码</div>
+    <div class="nav" data-n="devices"><svg><use href="#i-dev"/></svg>我的设备</div>
+    <div class="nav" data-n="assist"><svg><use href="#i-help"/></svg>远程协助</div>
+    <div class="bottom"><div class="nav" data-n="settings"><svg><use href="#i-set"/></svg>设置</div></div>
+  </aside>
+</template>
+
+<!-- ① 主页 -->
+<section class="screen on" id="s-home">
+  <div class="stage"><div class="window light">
+    <div data-side="home"></div>
+    <div class="main">
+      <div class="head"><h1>远程码</h1><span class="spacer"></span><span class="pill ok">已就绪 · 直连可用</span></div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card">
+            <div class="muted small">本机远程码</div>
+            <div class="row" style="margin:6px 0 14px">
+              <span class="code mono">482 913 057</span>
+              <button class="btn ghost icon-btn" title="复制"><svg><use href="#i-copy"/></svg></button>
+            </div>
+            <div class="kv"><span class="muted">验证码</span><span class="row"><b class="mono" style="font-size:18px">k7Q2pm</b>
+              <button class="btn ghost icon-btn" title="隐藏"><svg><use href="#i-eye"/></svg></button>
+              <button class="btn ghost icon-btn" title="刷新"><svg><use href="#i-refresh"/></svg></button></span></div>
+            <div class="kv"><span class="muted">固定密码</span><a style="color:var(--primary);cursor:pointer">设置</a></div>
+            <div class="kv"><span class="muted">允许被控</span><span class="switch on"></span></div>
+          </div>
+          <div class="card">
+            <div style="font-weight:600;font-size:16px">连接对方</div>
+            <div class="muted small" style="margin:4px 0 14px">输入对方的远程码</div>
+            <input class="input mono" placeholder="9 位远程码" value="736 204 118">
+            <div class="row" style="margin-top:12px">
+              <button class="btn primary" style="flex:1"><svg><use href="#i-cursor"/></svg>远程控制</button>
+              <button class="btn"><svg><use href="#i-folder"/></svg>文件</button>
+              <button class="btn"><svg><use href="#i-play"/></svg>观看</button>
+            </div>
+            <div class="muted small" style="margin-top:14px">最近</div>
+            <div class="recent"><span class="dev-ico"><svg><use href="#i-win"/></svg></span><div><div>办公室台式机</div><div class="muted small mono">736 204 118</div></div><span class="dot"></span></div>
+            <div class="recent"><span class="dev-ico"><svg><use href="#i-apple"/></svg></span><div><div>家里 MacBook Pro</div><div class="muted small mono">125 880 431</div></div><span class="dot off"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">主页只做两件事：让别人连我（远程码 + 验证码），以及连别人。没有登录、广告和会员入口。远程码分 3 组显示，便于口头念出。</p>
+</section>
+
+<!-- ② 我的设备 -->
+<section class="screen" id="s-devices">
+  <div class="stage"><div class="window light">
+    <div data-side="devices"></div>
+    <div class="devlist">
+      <input class="input" placeholder="搜索设备 / 远程码" style="height:36px">
+      <div class="seg">收藏</div>
+      <div class="dev on"><span class="dev-ico"><svg><use href="#i-apple"/></svg></span><div><div>工作室 MacBook Pro</div><div class="muted small mono">308 512 776</div></div><span class="dot"></span></div>
+      <div class="dev"><span class="dev-ico"><svg><use href="#i-win"/></svg></span><div><div>办公室台式机</div><div class="muted small mono">736 204 118</div></div><span class="dot"></span></div>
+      <div class="seg">最近</div>
+      <div class="dev"><span class="dev-ico"><svg><use href="#i-apple"/></svg></span><div><div>家里 MacBook Pro</div><div class="muted small mono">125 880 431</div></div><span class="dot off"></span></div>
+      <div class="dev"><span class="dev-ico"><svg><use href="#i-phone"/></svg></span><div><div>测试机 Pixel</div><div class="muted small mono">902 117 640</div></div><span class="dot off"></span></div>
+      <div class="seg">局域网</div>
+      <div class="dev"><span class="dev-ico"><svg><use href="#i-win"/></svg></span><div><div>NAS-Win</div><div class="muted small mono">192.168.1.20</div></div><span class="dot"></span></div>
+    </div>
+    <div class="main">
+      <div class="head"><span class="pill ok">在线</span><h1>工作室 MacBook Pro</h1>
+        <button class="btn ghost icon-btn"><svg><use href="#i-star"/></svg></button>
+        <span class="spacer"></span><span class="muted small mono">308 512 776 · macOS 15 · 直连 12ms</span></div>
+      <div class="content">
+        <div class="preview"><div class="dock"></div></div>
+        <div class="actions">
+          <div class="act main-act"><svg><use href="#i-cursor"/></svg>远程控制</div>
+          <div class="act"><svg><use href="#i-folder"/></svg>文件传输</div>
+          <div class="act"><svg><use href="#i-play"/></svg>观看模式</div>
+          <div class="act"><svg><use href="#i-term"/></svg>终端</div>
+          <div class="act"><svg><use href="#i-port"/></svg>端口映射</div>
+          <div class="act" title="远程开机 / 重命名 / 删除"><svg><use href="#i-more"/></svg></div>
+        </div>
+        <div class="muted small" style="margin-top:12px">离线设备的主按钮变为「<svg style="width:12px;height:12px;vertical-align:-1px"><use href="#i-power"/></svg> 远程开机」（需同一局域网内有一台在线设备代发唤醒包）。</div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">合并原「最近 / 收藏 / 局域网 / 地址簿」为一个分段列表，全部存在本地。设备卡片沿用「预览图 + 快捷功能条」，所有功能无会员角标。</p>
+</section>
+
+<!-- ③ 会话 -->
+<section class="screen" id="s-session">
+  <div class="stage"><div class="window" style="flex-direction:column">
+    <div class="session">
+      <div class="preview"><div class="dock"></div></div>
+      <div class="tbwrap">
+      <div class="toolbar">
+        <div class="tb"><svg><use href="#i-monitor"/></svg>显示器 1/2</div>
+        <div class="tb on" data-pop="panel"><svg><use href="#i-hd"/></svg>原画</div>
+        <div class="tb"><svg><use href="#i-kb"/></svg>键鼠</div>
+        <div class="tb"><svg><use href="#i-folder"/></svg>文件</div>
+        <div class="tb" data-pop="more"><svg><use href="#i-more"/></svg>更多</div>
+        <div class="sep"></div>
+        <div class="stat"><span>直连</span><b>12 ms</b><span>120 fps</span><span>48 Mbps</span></div>
+        <div class="shield" title="防窥中"><svg><use href="#i-shield"/></svg>防窥 · 强</div>
+        <div class="sep"></div>
+        <div class="tb"><svg><use href="#i-full"/></svg></div>
+        <div class="tb danger"><svg><use href="#i-x"/></svg>断开</div>
+      </div>
+      <div class="panel open">
+        <h4>画质</h4>
+        <div class="chips"><span class="chip">自动</span><span class="chip">流畅</span><span class="chip">高清</span><span class="chip on">原画</span><span class="chip">自定义</span></div>
+        <h4>帧率</h4>
+        <div class="chips"><span class="chip">30</span><span class="chip">60</span><span class="chip">90</span><span class="chip on">120</span><span class="chip">144</span></div>
+        <div class="prow"><span>码率上限</span><span class="mono">300 Mbps</span></div>
+        <div class="slider"><i></i></div>
+        <div class="prow small" style="color:#6B7280;padding-top:0"><span>1</span><span>500 Mbps</span></div>
+        <div class="prow"><span>编解码</span><span style="color:#9AA1AC">自动 (H.265 硬件) ▾</span></div>
+        <div class="prow"><span>真彩模式 4:4:4</span><span class="switch on"></span></div>
+        <div class="prow"><span>HDR <span style="color:#6B7280;font-size:11px">远端支持时可用</span></span><span class="switch"></span></div>
+      </div>
+      <div class="more">
+        <div class="mi"><svg><use href="#i-term"/></svg>终端</div>
+        <div class="mi"><svg><use href="#i-port"/></svg>端口映射</div>
+        <div class="mi"><svg><use href="#i-mic"/></svg>麦克风直连</div>
+        <div class="mi"><svg><use href="#i-shield"/></svg>防窥模式</div>
+        <div class="mi"><svg><use href="#i-play"/></svg>观看模式</div>
+        <div class="mi"><svg><use href="#i-pip"/></svg>小窗</div>
+        <div class="mi"><svg><use href="#i-pad"/></svg>手柄映射</div>
+        <div class="mi"><svg><use href="#i-cam"/></svg>录屏</div>
+        <div class="mi"><svg><use href="#i-lock"/></svg>锁定远端<span class="k">Ctrl+Alt+Del</span></div>
+      </div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">会话工具条常驻 5 个按钮 + 线路状态（点击可切换中转线路），3 秒无操作自动收起。画质面板覆盖原画、144 帧、最高 500Mbps 自定义码率、真彩与 HDR。</p>
+</section>
+
+<!-- ④ 连接请求 -->
+<section class="screen" id="s-request">
+  <div class="stage"><div class="window light" style="position:relative">
+    <div data-side="assist"></div>
+    <div class="main">
+      <div class="head"><h1>远程协助</h1></div>
+      <div class="content">
+        <div class="card" style="max-width:520px">
+          <div style="font-weight:600">当前会话</div>
+          <div class="muted small" style="margin:4px 0 8px">暂无正在进行的会话</div>
+          <div class="kv"><span class="muted">仅允许收藏设备连接</span><span class="switch"></span></div>
+          <div class="kv"><span class="muted">使用固定密码时仍需确认</span><span class="switch on"></span></div>
+          <div class="kv"><span class="muted">会话结束后锁屏</span><span class="switch"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="request">
+      <div class="chips" style="margin-bottom:12px" id="reqswitch"><span class="chip on" data-v="known">收藏设备</span><span class="chip" data-v="stranger">陌生设备</span></div>
+      <div class="req-variant" data-v="stranger">
+        <div class="row"><span class="dev-ico"><svg><use href="#i-win"/></svg></span>
+          <div><div style="font-weight:600">DESKTOP-8F2K 请求远程控制</div><div class="muted small mono">519 337 802 · 首次连接 · 中转</div></div></div>
+        <div class="scam"><b>谨防诈骗</b><br>如果对方自称客服、警察、银行或亲友，通过电话或消息要求你允许远程控制，请立即拒绝并挂断。正常机构不会要求远程操作你的电脑转账或验证。</div>
+        <div class="perm"><span>控制键盘鼠标</span><span class="switch"></span></div>
+        <div class="perm"><span>文件传输</span><span class="switch"></span></div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" style="flex:2">拒绝</button><button class="btn" style="flex:1" disabled>允许 (8s)</button></div>
+      </div>
+      <div class="req-variant on" data-v="known">
+      <div class="row"><span class="dev-ico"><svg><use href="#i-win"/></svg></span>
+        <div><div style="font-weight:600">办公室台式机 请求远程控制</div><div class="muted small mono">736 204 118 · 直连</div></div></div>
+      <div style="margin:12px 0 4px" class="muted small">允许对方</div>
+      <div class="perm"><span>控制键盘鼠标</span><span class="switch on"></span></div>
+      <div class="perm"><span>剪贴板同步</span><span class="switch on"></span></div>
+      <div class="perm"><span>文件传输</span><span class="switch on"></span></div>
+      <div class="perm"><span>听到本机声音</span><span class="switch on"></span></div>
+      <div class="perm"><span>终端 / 端口映射</span><span class="switch"></span></div>
+      <div class="row" style="margin-top:14px"><button class="btn" style="flex:1">拒绝</button><button class="btn primary" style="flex:2">允许 (28s)</button></div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">被控方的请求卡片出现在右下角，不抢焦点；高风险权限（终端、端口映射）默认关闭，需要被控方单独勾选。切到「陌生设备」：首次连接的非收藏设备先显示防诈骗提示，权限默认全关，「拒绝」是主按钮，「允许」要等 10 秒倒计时结束才能点。</p>
+</section>
+
+<!-- ⑤ 文件 -->
+<section class="screen" id="s-files">
+  <div class="stage"><div class="window light">
+    <div class="main">
+      <div class="head"><h1>文件传输 · 工作室 MacBook Pro</h1><span class="spacer"></span><span class="pill">直连 · 86 MB/s</span></div>
+      <div class="content">
+        <div class="fpanes">
+          <div class="fpane">
+            <div class="fhead"><b>本机</b><span class="muted">/Users/me/Projects</span><span class="spacer"></span><button class="btn ghost icon-btn"><svg><use href="#i-up"/></svg></button></div>
+            <div class="frow muted small"><span>名称</span><span>大小</span><span>修改时间</span></div>
+            <div class="frow"><span>📁 design</span><span class="muted">—</span><span class="muted">今天</span></div>
+            <div class="frow sel"><span>📄 release-1.0.dmg</span><span class="muted">142 MB</span><span class="muted">昨天</span></div>
+            <div class="frow"><span>📄 notes.md</span><span class="muted">4 KB</span><span class="muted">11-28</span></div>
+          </div>
+          <div class="fpane">
+            <div class="fhead"><b>远端</b><span class="muted">C:\Users\work\Desktop</span><span class="spacer"></span><button class="btn ghost icon-btn"><svg><use href="#i-plus"/></svg></button></div>
+            <div class="frow muted small"><span>名称</span><span>大小</span><span>修改时间</span></div>
+            <div class="frow"><span>📁 交付</span><span class="muted">—</span><span class="muted">11-30</span></div>
+            <div class="frow"><span>📄 报表.xlsx</span><span class="muted">2.1 MB</span><span class="muted">11-29</span></div>
+          </div>
+        </div>
+        <div class="queue card" style="padding:14px">
+          <div class="row" style="justify-content:space-between"><span>release-1.0.dmg → 远端桌面</span><span class="muted small mono">88 / 142 MB · 剩余 1s</span></div>
+          <div class="bar" style="margin-top:8px"><i style="width:62%"></i></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">双栏拖拽传输，支持文件夹与断点续传；队列只在有任务时出现。</p>
+</section>
+
+<!-- ⑥ 设置·网络 -->
+<section class="screen" id="s-network">
+  <div class="stage"><div class="window light">
+    <div data-side="settings"></div>
+    <div class="set-nav">
+      <div class="set-item">通用</div><div class="set-item">安全</div><div class="set-item">画质默认值</div>
+      <div class="set-item on">网络</div><div class="set-item">显示器</div><div class="set-item">键鼠</div><div class="set-item">关于</div>
+    </div>
+    <div class="main">
+      <div class="head"><h1>网络</h1></div>
+      <div class="content">
+        <div style="font-weight:600;margin-bottom:8px">连接方式</div>
+        <div class="radio" style="margin-bottom:22px"><label class="on">自动</label><label>直连优先</label><label>强制中转</label></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>中转服务器</b>
+          <span class="row"><button class="btn"><svg><use href="#i-refresh"/></svg>测速</button><button class="btn primary"><svg><use href="#i-plus"/></svg>添加自建服务器</button></span></div>
+        <div class="card" style="padding:0">
+          <table>
+            <tr><th>名称</th><th>地址</th><th>延迟</th><th>状态</th><th></th></tr>
+            <tr><td>默认（公共）</td><td class="muted mono">rs-ny.rustdesk.com</td><td class="lat mid">186 ms</td><td><span class="pill">备用</span></td><td><a style="color:var(--primary)">使用</a></td></tr>
+            <tr><td>华东自建</td><td class="muted mono">relay.sh.example.com</td><td class="lat">18 ms</td><td><span class="pill ok">使用中</span></td><td class="muted">编辑</td></tr>
+            <tr><td>新加坡自建</td><td class="muted mono">relay.sg.example.com</td><td class="lat mid">72 ms</td><td><span class="pill">备用</span></td><td><a style="color:var(--primary)">使用</a></td></tr>
+          </table>
+        </div>
+        <div class="muted small" style="margin-top:10px">每台中转服务器 = 一组 hbbs/hbbr 地址 + Key。会话中可在工具条点击线路实时切换；文件传输与端口映射走同一条中转。</div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">「多通道 / 手动切换中转 / 全球节点」统一落在“中转服务器列表”：用户可自建多地节点，测速后手动或自动选择。</p>
+</section>
+
+<!-- ⑦ 控屏保护 -->
+<section class="screen" id="s-guard">
+  <div class="stage"><div class="window" style="flex-direction:column">
+    <div class="desk">
+      <div class="redframe"></div>
+      <div class="guard">
+        <span class="rec"></span>
+        <span><b>办公室台式机</b> <span class="mono" style="color:#9AA1AC">736 204 118</span> 正在控制本机</span>
+        <span class="mono" style="color:#9AA1AC">12:34</span>
+        <span class="ops" title="当前操作"><svg><use href="#i-cursor"/></svg><svg><use href="#i-folder"/></svg></span>
+        <button class="gbtn" id="pauseBtn">暂停远端输入</button>
+        <button class="gbtn stop">结束控制</button>
+      </div>
+      <div class="appwin" style="left:70px;top:90px;width:430px;height:300px">
+        <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span style="margin-left:6px">报表.xlsx</span></div>
+        <div style="padding:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px">
+          <div style="height:18px;background:#EAF0FF;border-radius:3px"></div><div style="height:18px;background:#EAF0FF;border-radius:3px"></div><div style="height:18px;background:#EAF0FF;border-radius:3px"></div><div style="height:18px;background:#EAF0FF;border-radius:3px"></div><div style="height:18px;background:#EAF0FF;border-radius:3px"></div>
+          <div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div>
+          <div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div>
+          <div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div><div style="height:14px;background:#F1F2F5"></div>
+        </div>
+      </div>
+      <div class="appwin" style="left:540px;top:150px;width:360px;height:280px">
+        <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span style="margin-left:6px">网上银行</span></div>
+        <div class="masked"><span>敏感窗口 · 对方看不到也无法点击</span></div>
+      </div>
+      <div class="callout" style="left:40px;top:44px">① 红框：被控中</div>
+      <div class="callout" style="left:calc(50% + 250px);top:56px">② 悬浮条：谁、多久、在做什么</div>
+      <div class="callout" style="left:780px;top:440px">③ 敏感窗口遮挡</div>
+      <div class="toast" id="toast"><svg style="width:16px;height:16px"><use href="#i-cursor"/></svg>检测到本机操作，<b>远端输入已暂停 3 秒</b><span style="color:#9AA1AC">· 按 Ctrl+Alt+Shift+Q 立即断开</span></div>
+      <div class="callout" style="left:calc(50% - 330px);bottom:70px">④ 本地优先</div>
+    </div>
+  </div></div>
+  <p class="note">这是<b>被控方</b>自己屏幕上看到的样子。红框和悬浮条主控方关不掉；本机一动鼠标，远端输入就让路；名单内的银行、支付、密码管理器窗口在发给对方的画面里被遮挡，对方在该区域的点击也会被丢弃。远端注入的按键触发不了断开快捷键。</p>
+</section>
+
+<!-- ⑧ 设置·安全 -->
+<section class="screen" id="s-security">
+  <div class="stage"><div class="window light">
+    <div data-side="settings"></div>
+    <div class="set-nav">
+      <div class="set-item">通用</div><div class="set-item on">安全</div><div class="set-item">画质默认值</div>
+      <div class="set-item">网络</div><div class="set-item">显示器</div><div class="set-item">键鼠</div><div class="set-item">关于</div>
+    </div>
+    <div class="main">
+      <div class="head"><h1>安全</h1><span class="spacer"></span><span class="pill ok">端到端加密</span></div>
+      <div class="content">
+        <div class="secgrid">
+          <div class="card">
+            <div style="font-weight:600;margin-bottom:6px">谁能连我</div>
+            <div class="srow"><div><div class="t">验证码长度</div><div class="d">每次会话后自动刷新；连续输错 5 次立即刷新</div></div>
+              <div class="chips" style="margin:0"><span class="chip on">6</span><span class="chip">8</span><span class="chip">10</span></div></div>
+            <div class="srow"><div><div class="t">确认方式</div><div class="d">验证码正确后仍需本机点击允许</div></div><span class="muted small">验证码 + 点击 ▾</span></div>
+            <div class="srow"><div><div class="t">固定密码</div><div class="d">无人值守时使用，至少 8 位含字母和数字</div></div><span class="switch"></span></div>
+            <div class="srow"><div><div class="t">二次验证 2FA</div><div class="d">用验证器 App 的动态码，可信设备 30 天免验</div></div><span class="switch"></span></div>
+            <div class="srow"><div><div class="t">仅允许收藏设备连接</div><div class="d">其他远程码直接拒绝</div></div><span class="switch"></span></div>
+            <div class="srow"><div><div class="t">IP 白名单</div><div class="d">未设置</div></div><a style="color:var(--primary)">设置</a></div>
+          </div>
+          <div class="card">
+            <div style="font-weight:600;margin-bottom:6px">控屏保护</div>
+            <div class="srow"><div><div class="t">被控提示（红框 + 悬浮条）</div><div class="d">始终开启，不可关闭</div></div><span class="switch on" style="opacity:.6"></span></div>
+            <div class="srow"><div><div class="t">本地优先</div><div class="d">本机有操作时暂停远端输入 3 秒</div></div><span class="switch on"></span></div>
+            <div class="srow"><div><div class="t">一键断开快捷键</div><div class="d mono">Ctrl + Alt + Shift + Q</div></div><a style="color:var(--primary)">修改</a></div>
+            <div class="srow"><div><div class="t">敏感窗口遮挡<span class="tag">Windows / macOS</span></div><div class="d">已保护 12 个应用：银行、支付、密码管理器…</div></div><a style="color:var(--primary)">管理</a></div>
+            <div class="srow"><div><div class="t">陌生设备防诈骗提醒</div><div class="d">首次连接显示 10 秒提示</div></div><span class="switch on"></span></div>
+            <div class="srow"><div><div class="t">空闲自动断开</div><div class="d">30 分钟无操作</div></div><span class="switch on"></span></div>
+            <div class="srow"><div><div class="t">会话结束后锁屏</div><div class="d">推荐无人值守设备开启</div></div><span class="switch"></span></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>连接记录</b><span class="row"><span class="muted small">保留 90 天</span><button class="btn">导出 CSV</button></span></div>
+          <table>
+            <tr><th>来访设备</th><th>时间</th><th>时长</th><th>权限</th><th>结果</th></tr>
+            <tr><td>办公室台式机 <span class="muted mono small">736 204 118</span></td><td class="muted">今天 14:02</td><td class="muted">38 分</td><td class="muted">键鼠 · 文件(3)</td><td><span class="pill">本机结束</span></td></tr>
+            <tr><td>DESKTOP-8F2K <span class="muted mono small">519 337 802</span></td><td class="muted">今天 10:47</td><td class="muted">—</td><td class="muted">—</td><td><span class="pill" style="color:var(--danger)">已拒绝</span></td></tr>
+            <tr><td>未知来源 <span class="muted mono small">IP 113.*.*.27</span></td><td class="muted">昨天 23:15</td><td class="muted">—</td><td class="muted">—</td><td><span class="pill" style="color:var(--warn)">输错 5 次 · 已刷新验证码</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">安全设置分两栏：左边管“谁能连进来”，右边管“连进来之后我怎么保护自己”。下方连接记录可查每一次来访，包括被拒绝和暴力尝试。</p>
+</section>
+
+<!-- ⑨ 防窥 -->
+<section class="screen" id="s-privacy">
+  <div class="stage" style="flex-direction:column;align-items:center">
+    <div class="chips" id="pvstate" style="width:1080px;max-width:100%;margin-bottom:14px">
+      <span class="chip on" data-v="ok">正常防窥</span><span class="chip" data-v="bad">防窥异常（演示）</span><span class="chip" data-v="end">会话结束 / 断网</span>
+    </div>
+    <div class="pv-wrap">
+      <div class="pv-col">
+        <h3>家里 · 主控端看到的 <span>画面正常，可以照常操作</span></h3>
+        <div class="pv-home">
+          <div class="preview"><div class="dock"></div></div>
+          <div class="toolbar">
+            <div class="tb"><svg><use href="#i-monitor"/></svg>2 屏</div>
+            <div class="tb"><svg><use href="#i-hd"/></svg>原画</div>
+            <div class="tb"><svg><use href="#i-more"/></svg></div>
+            <div class="sep"></div>
+            <div class="shield" id="pvShield"><svg><use href="#i-shield"/></svg><span>防窥中 · 强</span></div>
+            <div class="tb danger"><svg><use href="#i-x"/></svg></div>
+          </div>
+          <div class="pv-pop" id="pvPop">
+            <div class="ln"><span>档位</span><span class="ok">强防窥（物理显示器已关闭）</span></div>
+            <div class="ln"><span>覆盖显示器</span><span class="ok" id="pvCover">2 / 2</span></div>
+            <div class="ln"><span>公司键鼠</span><span class="ok">已屏蔽</span></div>
+            <div class="ln"><span>公司扬声器</span><span class="ok">已静音</span></div>
+            <div class="ln"><span>结束时</span><span>先锁屏，再撤销防窥</span></div>
+            <div class="pv-alert">新接入的显示器 3 尚未覆盖，已暂停画面和输入。<div class="row" style="margin-top:8px"><button class="btn primary" style="height:28px">立即锁定远端</button><button class="btn" style="height:28px">重试覆盖</button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pv-col">
+        <h3>公司 · 被控电脑的显示器 <span id="pvDesc">同事只能看到这个</span></h3>
+        <div class="monitor"><div class="panel-screen" id="pvScreen"><div><div class="lg">L</div><div style="font-size:15px;color:#c9ced6">设备维护中，请勿操作</div><div style="font-size:12px;margin-top:6px">IT 维护 · 如有疑问请联系管理员</div></div></div></div>
+        <div class="kbd-note"><span><svg><use href="#i-kb"/></svg>本地键鼠无效</span><span><svg><use href="#i-mic"/></svg>扬声器静音</span><span><svg><use href="#i-eye"/></svg>不显示任何远控提示</span></div>
+      </div>
+    </div>
+    <div class="card pv-set light" style="width:1080px;max-width:100%">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>防窥设置</b><span class="muted small">设备：公司工位 Win11 · 736 204 118</span></div>
+      <div class="srow"><div><div class="t">连接时自动防窥</div><div class="d">在第一帧画面和第一次键鼠输入之前生效；开启失败时先暂停，再询问你是否继续</div></div><span class="switch on"></span></div>
+      <div class="srow"><div><div class="t">防窥档位</div><div class="d">强：关闭物理显示器，锁屏和 UAC 提示时同样有效（需要安装驱动）。标准：用不被采集的黑色遮罩，无需驱动</div></div>
+        <div class="chips" style="margin:0"><span class="chip on">自动（优先强）</span><span class="chip">强</span><span class="chip">标准</span></div></div>
+      <div class="srow"><div><div class="t">公司显示器显示</div><div class="d">强防窥下只能选“关闭显示器”</div></div>
+        <div class="chips" style="margin:0" id="pvScreenPick"><span class="chip" data-v="black">纯黑</span><span class="chip on" data-v="maint">维护中</span><span class="chip" data-v="img">自定义图片</span><span class="chip" data-v="off">关闭显示器</span></div></div>
+      <div class="srow"><div><div class="t">会话结束 / 断网时</div><div class="d">固定为：锁定系统 → 确认已锁定 → 撤销防窥。不可关闭</div></div><span class="switch on" style="opacity:.6"></span></div>
+      <div class="srow"><div><div class="t">程序异常退出时锁屏</div><div class="d">独立的看护进程负责，不可关闭</div></div><span class="switch on" style="opacity:.6"></span></div>
+    </div>
+  </div>
+  <p class="note">场景：电脑在公司，人在家里操作。左边是家里看到的（正常桌面，工具条的绿盾显示防窥状态），右边是公司显示器上的样子。可以切换上面三个状态：防窥异常时盾牌变红，并自动暂停画面和输入；会话结束或断网时，公司显示器从防窥画面直接进入锁屏，中间不会露出桌面。</p>
+</section>
+
+<script>
+const tpl = document.getElementById('sidebar');
+document.querySelectorAll('[data-side]').forEach(el => {
+  const node = tpl.content.cloneNode(true);
+  node.querySelector(`[data-n="${el.dataset.side}"]`)?.classList.add('on');
+  el.replaceWith(node);
+});
+const map = {home:'home',devices:'devices',assist:'request',settings:'security'};
+(function () {
+  const screen = document.getElementById('pvScreen'), shield = document.getElementById('pvShield');
+  const pop = document.getElementById('pvPop'), desc = document.getElementById('pvDesc'), cover = document.getElementById('pvCover');
+  const lockHTML = '<div style="color:#c9ced6"><div style="font-size:40px;font-weight:300">14:32</div><div style="font-size:12px;margin-top:6px">已锁定 · 输入密码以解锁</div></div>';
+  const maintHTML = screen.innerHTML;
+  let pick = 'maint';
+  function paint(state) {
+    screen.className = 'panel-screen';
+    screen.innerHTML = maintHTML;
+    if (state === 'end') {
+      screen.innerHTML = lockHTML;
+      screen.style.background = 'linear-gradient(160deg,#1f2a3c,#0d121b)';
+      desc.textContent = '会话结束：从防窥画面直接进入锁屏';
+    } else {
+      screen.style.background = '';
+      if (pick === 'black') screen.classList.add('black');
+      if (pick === 'off') screen.classList.add('off');
+      if (pick === 'img') screen.style.background = 'linear-gradient(135deg,#1e3a8a,#0f172a)';
+      desc.textContent = state === 'bad' ? '已有屏幕未覆盖：家里已自动暂停画面和输入' : '同事只能看到这个';
+    }
+    shield.classList.toggle('bad', state === 'bad');
+    shield.querySelector('span').textContent = state === 'bad' ? '防窥异常' : state === 'end' ? '已断开 · 远端已锁屏' : '防窥中 · 强';
+    pop.classList.toggle('badstate', state === 'bad');
+    pop.style.display = state === 'end' ? 'none' : '';
+    cover.textContent = state === 'bad' ? '2 / 3' : '2 / 2';
+    cover.className = state === 'bad' ? 'bad' : 'ok';
+  }
+  let cur = 'ok';
+  document.getElementById('pvstate').addEventListener('click', e => { const v = e.target.closest('.chip')?.dataset.v; if (v) { cur = v; paint(v); } });
+  document.getElementById('pvScreenPick').addEventListener('click', e => { const v = e.target.closest('.chip')?.dataset.v; if (v) { pick = v; paint(cur); } });
+  shield.addEventListener('click', () => { if (cur !== 'end') pop.style.display = pop.style.display === 'none' ? '' : 'none'; });
+})();
+function show(s){
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
+  document.querySelectorAll('.tab[data-s]').forEach(x => x.classList.toggle('on', x.dataset.s === s));
+  try { localStorage.setItem('ld-screen', s); } catch (e) {}
+}
+document.querySelectorAll('.tab[data-s]').forEach(b => b.onclick = () => show(b.dataset.s));
+document.querySelectorAll('.nav').forEach(n => n.onclick = () => show(map[n.dataset.n]));
+document.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => {
+  const wrap = b.closest('.tbwrap');
+  ['panel', 'more'].forEach(k => {
+    const el = wrap.querySelector('.' + k);
+    const open = k === b.dataset.pop && !el.classList.contains('open');
+    el.classList.toggle('open', open);
+    wrap.querySelector(`[data-pop="${k}"]`).classList.toggle('on', open);
+  });
+});
+document.getElementById('reqswitch').addEventListener('click', e => {
+  const v = e.target.closest('.chip')?.dataset.v; if (!v) return;
+  document.querySelectorAll('.req-variant').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+});
+document.getElementById('pauseBtn').onclick = e => {
+  const b = e.currentTarget, paused = b.textContent === '恢复远端输入';
+  b.textContent = paused ? '暂停远端输入' : '恢复远端输入';
+  b.style.background = paused ? '' : '#F5A524'; b.style.color = paused ? '' : '#1D2129';
+};
+document.querySelectorAll('.switch').forEach(s => s.onclick = () => s.classList.toggle('on'));
+document.querySelectorAll('.chips, .radio').forEach(g => g.addEventListener('click', e => {
+  const t = e.target.closest('.chip, label'); if (!t) return;
+  g.querySelectorAll('.chip, label').forEach(c => c.classList.toggle('on', c === t));
+}));
+document.getElementById('theme').onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme !== 'dark' && !(r.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  r.dataset.theme = dark ? 'dark' : 'light';
+};
+try { const s = localStorage.getItem('ld-screen'); if (s && document.getElementById('s-' + s)) show(s); } catch (e) {}
+</script>
+</body>
+</html>

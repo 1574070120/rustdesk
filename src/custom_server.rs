@@ -112,6 +112,31 @@ pub fn get_custom_server_from_string(s: &str) -> ResultType<CustomServer> {
     bail!("Failed to parse");
 }
 
+/// A self-built client can name its own ID server and key at compile time
+/// (`LITEDESK_RENDEZVOUS_SERVER`, `LITEDESK_RS_PUB_KEY`), since a signed custom.txt
+/// needs RustDesk's private key. They are defaults: a server the user set still wins.
+pub fn apply_build_time_server_defaults() {
+    apply_server_defaults(
+        option_env!("LITEDESK_RENDEZVOUS_SERVER"),
+        option_env!("LITEDESK_RS_PUB_KEY"),
+    );
+}
+
+fn apply_server_defaults(server: Option<&str>, key: Option<&str>) {
+    use base::config::keys;
+    use hbb_common::config::DEFAULT_SETTINGS;
+
+    let mut defaults = DEFAULT_SETTINGS.write().unwrap();
+    for (k, v) in [
+        (keys::OPTION_CUSTOM_RENDEZVOUS_SERVER, server),
+        (keys::OPTION_KEY, key),
+    ] {
+        if let Some(v) = v.filter(|v| !v.is_empty()) {
+            defaults.insert(k.to_owned(), v.to_owned());
+        }
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -248,5 +273,17 @@ mod test {
                 relay: "".to_owned(),
             }
         );
+    }
+
+    #[test]
+    fn build_time_server_is_the_default_rendezvous_server() {
+        use hbb_common::config::{Config, DEFAULT_SETTINGS};
+
+        apply_server_defaults(Some("203.0.113.7"), Some("test-key"));
+        assert_eq!(Config::get_rendezvous_server(), "203.0.113.7:21116");
+        assert_eq!(Config::get_option(base::config::keys::OPTION_KEY), "test-key");
+        let mut defaults = DEFAULT_SETTINGS.write().unwrap();
+        defaults.remove(base::config::keys::OPTION_CUSTOM_RENDEZVOUS_SERVER);
+        defaults.remove(base::config::keys::OPTION_KEY);
     }
 }
